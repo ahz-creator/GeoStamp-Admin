@@ -54,3 +54,24 @@ $('#downloadEvidence').onclick=()=>{try{const e=cleanEvidence();download(`${e.ve
 $('#publishEvidence').onclick=async()=>{const owner=$('#ghOwner').value.trim(),repo=$('#ghRepo').value.trim(),branch=$('#ghBranch').value.trim(),token=$('#ghToken').value.trim(),status=$('#evidenceStatus');if(!token)return status.textContent='GitHub token required below.';try{const e=cleanEvidence();status.textContent=`Publishing ${e.verificationId}…`;await githubPut(owner,repo,branch,`evidence/${e.verificationId.toLowerCase()}.json`,JSON.stringify(e,null,2),token);status.textContent=`Published. Portal lookup is available for ${e.verificationId} after GitHub cache refresh.`}catch(err){status.textContent=`Publish failed: ${err.message}`}};
 
 $('#addOperator').onclick=()=>addOperator();defaults.forEach(([id,name,code,aliases])=>addOperator({id,name,code,aliases}));
+
+
+function decodeAdminPayload(raw){
+ try{
+   raw=decodeURIComponent(raw);
+   raw=raw.replace(/-/g,'+').replace(/_/g,'/');
+   while(raw.length%4)raw+='=';
+   return JSON.parse(decodeURIComponent(escape(atob(raw))));
+ }catch(e){throw new Error('Invalid GeoStamp import link')}
+}
+const adminQuery=new URLSearchParams(location.search);
+if(adminQuery.get('e')){
+ try{
+   const imported=decodeAdminPayload(adminQuery.get('e'));
+   fillEvidence(imported);
+   $('#evidenceStatus').textContent=`Loaded ${imported.verificationId||'GeoStamp record'} from Android. Review, enter your GitHub token, then Publish Evidence Record.`;
+   document.querySelector('#evId').scrollIntoView({behavior:'smooth',block:'center'});
+ }catch(err){
+   $('#evidenceStatus').textContent=err.message;
+ }
+}
